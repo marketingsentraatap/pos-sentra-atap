@@ -103,8 +103,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)
 const onf=e=>{const n=e.target.dataset.f;if(!n)return;F[n]=e.target.type==='checkbox'?e.target.checked:e.target.value;if(e.type==='change'&&e.target.dataset.r){pend=false;render()}};
 document.addEventListener('input',onf);document.addEventListener('change',onf);
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pend&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){pend=false;render()}},50));
-const SUPABASE_URL='https://exmetrpcwgcgxfmvtull.supabase.co',SUPABASE_KEY='TEMPEL_PUBLISHABLE_KEY_DI_SINI';
-const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY),TB=c=>'sa_'+c;
+const SUPABASE_URL='https://exmetrpcwgcgxfmvtull.supabase.co';let SUPABASE_KEY='';try{SUPABASE_KEY=localStorage.getItem('sa_key')||''}catch(e){}
+let sb=SUPABASE_KEY?supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;const TB=c=>'sa_'+c;
 async function load(c){const {data,error}=await sb.from(TB(c)).select('id,data').order('created_at');if(error)throw error;S[c]=data.map(r=>({id:r.id,...r.data}))}
 async function add(c,o){const {error}=await sb.from(TB(c)).insert({data:o});if(error)throw error;await load(c);render()}
 async function upd(c,id,d){const {error}=await sb.rpc('sa_patch',{tbl:TB(c),rid:id,patch:d});if(error)throw error;await load(c);render()}
@@ -112,9 +112,11 @@ async function inc(id,n){const {error}=await sb.rpc('sa_inc',{rid:id,delta:n});i
 window.addEventListener('unhandledrejection',e=>toast('Gagal: '+(e.reason&&e.reason.message||e.reason)));
 function loginView(){$('#nav').innerHTML='';$('#v').innerHTML='<div class="c" style="max-width:360px;margin:30px auto"><h3>Masuk</h3><label>Email<input id="em" type="email"></label><label>Password<input id="pw" type="password"></label><p><button class="p" data-a="login">Masuk</button></p></div>'}
 A.login=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('#em').value,password:$('#pw').value});if(error)return toast('Login gagal: '+error.message);start()};
-A.logout=async()=>{await sb.auth.signOut();ready=false;loginView()};
+A.logout=async()=>{if(sb)await sb.auth.signOut();ready=false;sb?loginView():keyView()};
+function keyView(){$('#nav').innerHTML='';$('#v').innerHTML='<div class="c" style="max-width:420px;margin:30px auto"><h3>Pengaturan awal</h3><label>Tempel Supabase publishable key (sb_publishable_...)<input id="ky"></label><p><button class="p" data-a="saveKey">Simpan</button></p></div>'}
+A.saveKey=()=>{const k=$('#ky').value.trim();if(!k.startsWith('sb_')&&!k.startsWith('eyJ'))return toast('Key tidak valid');try{localStorage.setItem('sa_key',k)}catch(e){}location.reload()};
 let sub=false;
-async function start(){if(SUPABASE_KEY.startsWith('TEMPEL')){$('#v').textContent='Tempel publishable key Supabase di index.html dulu (cari TEMPEL_PUBLISHABLE_KEY_DI_SINI).';return}
+async function start(){if(!sb){keyView();return}
  const {data}=await sb.auth.getSession();if(!data.session)return loginView();
  await Promise.all(Object.keys(S).map(load));ready=true;render();
  if(!sub){sub=true;Object.keys(S).forEach(c=>sb.channel('rt-'+c).on('postgres_changes',{event:'*',schema:'public',table:TB(c)},()=>load(c).then(render)).subscribe())}}
