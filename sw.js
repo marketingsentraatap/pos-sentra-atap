@@ -1,4 +1,4 @@
-const V='sentra-v1',IMG='sentra-img-v1',F=['./','./index.html','./manifest.json','./icon-192.png','./icon-180.png','./logo.png'],
+const V='sentra-v2',IMG='sentra-img-v1',F=['./','./index.html','./manifest.json','./icon-192.png','./icon-180.png','./logo.png'],'./','./index.html','./manifest.json','./icon-192.png','./icon-180.png','./logo.png'],
 CDN=['https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js','https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(F).then(()=>Promise.all(CDN.map(u=>fetch(u,{mode:'no-cors'}).then(r=>c.put(u,r)).catch(()=>{}))))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!==IMG).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
